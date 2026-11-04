@@ -546,22 +546,44 @@ export function PropertyDetails() {
               </section>
             )}
 
-            {hasCoords(property.location) && (
+            {/* A seção vive do endereço, não da coordenada. Ela era gated em
+                `hasCoords`, e como o backend anulava o `location` inteiro quando o
+                geocoding do bairro não resolvia, os imóveis sem coordenada perdiam
+                bairro/cidade/estado junto — dados que a listagem já mostra
+                publicamente para eles. O mapa é que depende da coordenada. */}
+            {property.location && (
               <section className="flex flex-col gap-3 border-t border-border pt-6">
                 <h2 className="text-lg font-semibold text-foreground md:text-xl">Localização</h2>
+                {/* Um `div` com o botão sobreposto, não um `<button>` envolvendo o
+                    mapa: a atribuição do basemap (obrigatória no tier grátis do
+                    CARTO) é feita de links, e `<button>` não pode conter conteúdo
+                    interativo — os créditos ficariam inalcançáveis e o HTML
+                    inválido. Mesmo padrão de `property-media-carousel.tsx` e
+                    `gallery-image.tsx`. O teclado não regride: continua havendo um
+                    `<button>` rotulado, que é o que o `<div onClick>` original não
+                    tinha.
+
+                    `mapCenter` *é* o gate de coordenada — ele só é definido quando
+                    `hasCoords(property.location)` — então não há segundo teste. */}
                 {mapCenter && (
-                  <button
-                    type="button"
-                    onClick={() => setMapFullscreen(true)}
-                    aria-label="Abrir mapa em tela cheia"
+                  <div
                     className={cn(
-                      // A real <button>: this was a <div onClick>, unreachable by keyboard.
                       'relative isolate h-72 w-full overflow-hidden rounded-lg md:h-80',
                       mapFullscreen && 'invisible',
                     )}
                   >
                     <PropertyMap center={mapCenter} interactive={false} className="h-full w-full" />
-                  </button>
+                    {/* Vem depois do mapa no DOM, mas os controles do Leaflet vivem
+                        em `.leaflet-bottom` com `z-index: 1000`, então o crédito
+                        segue clicável por cima desta superfície. */}
+                    <button
+                      type="button"
+                      data-slot="map-open-fullscreen"
+                      aria-label="Abrir mapa em tela cheia"
+                      onClick={() => setMapFullscreen(true)}
+                      className="absolute inset-0 cursor-pointer"
+                    />
+                  </div>
                 )}
                 <p className="text-sm text-foreground-subtle">
                   {property.location.neighborhood}, {property.location.city} —{' '}

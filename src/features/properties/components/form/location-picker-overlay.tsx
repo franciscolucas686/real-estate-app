@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { ChevronLeft } from 'lucide-react';
 import { apiFetch } from '@/shared/api/api-client';
+import { BASEMAP_ATTRIBUTION, BASEMAP_REFERRER_POLICY, BASEMAP_TILE_URL } from '@/shared/basemap';
 import { useState } from 'react';
 import { MapContainer, TileLayer, Marker, useMapEvents } from 'react-leaflet';
 import type { LatLngExpression } from 'leaflet';
@@ -169,10 +170,14 @@ export function LocationPickerOverlay({
           zoom={13}
           style={{ height: '100%', width: '100%' }}
           zoomControl={true}
-          attributionControl={false}
         >
+          {/* Atribuição ligada (o controle default do `MapContainer`): o tier
+              grátis do CARTO exige o crédito visível em todo mapa, e este
+              `TileLayer` não passava nem a string. Ver `shared/basemap.ts`. */}
           <TileLayer
-            url="https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png"
+            url={BASEMAP_TILE_URL}
+            attribution={BASEMAP_ATTRIBUTION}
+            referrerPolicy={BASEMAP_REFERRER_POLICY}
             maxZoom={18}
           />
           <MapClickHandler onClick={handleClick} />
