@@ -206,16 +206,17 @@ export const handlers = [
       details:
         body.house ?? body.apartment ?? body.land ?? body.smallFarm ?? body.countryHouse ?? null,
       whatsappContact: null,
-      location:
-        body.latitude != null && body.longitude != null
-          ? {
-              latitude: body.latitude,
-              longitude: body.longitude,
-              neighborhood: body.neighborhood,
-              city: body.city,
-              state: body.state,
-            }
-          : null,
+      // Montado SEMPRE, espelhando `findOne` do backend: a coordenada pode faltar, o
+      // endereço não. Isto reproduzia o comportamento antigo da API — anular o objeto
+      // inteiro quando o geocoding não resolvia —, e com ele o mock passou a contradizer
+      // a API real, que é o pior estado possível para um mock.
+      location: {
+        latitude: body.latitude ?? null,
+        longitude: body.longitude ?? null,
+        neighborhood: body.neighborhood,
+        city: body.city,
+        state: body.state,
+      },
       userId: 'user-1',
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
