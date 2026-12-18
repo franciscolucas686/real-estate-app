@@ -10,6 +10,7 @@ import { ToastProvider } from '@/ui/toast';
 import { PageLoading } from '@/ui/page-loading';
 import { SplashScreen } from '@/ui/splash-screen';
 import { APP_ROUTES, NOT_FOUND_ROUTE, resolveRoute, type AppRoute } from '@/app/routes';
+import { RouteHead } from '@/app/route-head';
 import { useSiteNavItems } from '@/app/use-site-nav-items';
 
 /** Wraps a route's element in its guard and page wrapper, per its own config. */
@@ -66,17 +67,23 @@ function AppRoutes() {
   // `lazy` (ver routes.tsx), e um boundary externo faria a nav inteira sumir e
   // voltar a cada navegação para uma delas — piscando exatamente a chrome que as
   // duas shells existem para manter estável. Aqui só a área de conteúdo espera.
+  //
+  // `RouteHead` sits beside the animated subtree, not inside it: React hoists its tags to
+  // `<head>`, and here it renders once per navigation for both shells.
   const pages = (
-    <AnimatePresence mode="popLayout">
-      <Suspense fallback={<PageLoading />}>
-        <Routes location={location} key={location.pathname}>
-          {APP_ROUTES.map((r) => (
-            <Route key={r.path} path={r.path} element={renderElement(r)} />
-          ))}
-          <Route path="*" element={renderElement(NOT_FOUND_ROUTE)} />
-        </Routes>
-      </Suspense>
-    </AnimatePresence>
+    <>
+      <RouteHead route={route} pathname={location.pathname} />
+      <AnimatePresence mode="popLayout">
+        <Suspense fallback={<PageLoading />}>
+          <Routes location={location} key={location.pathname}>
+            {APP_ROUTES.map((r) => (
+              <Route key={r.path} path={r.path} element={renderElement(r)} />
+            ))}
+            <Route path="*" element={renderElement(NOT_FOUND_ROUTE)} />
+          </Routes>
+        </Suspense>
+      </AnimatePresence>
+    </>
   );
 
   if (route.shell === 'console') {

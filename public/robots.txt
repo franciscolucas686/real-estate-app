@@ -1,0 +1,9 @@
+# Sem Disallow de propósito: bloquear /login impediria o crawler de ler a página e, portanto,
+# de ver o `noindex` que `app/route-head.tsx` põe nela.
+User-agent: *
+Allow: /
+
+# O sitemap mora na API porque a lista de imóveis publicados só existe no banco. Um sitemap em
+# outro host do mesmo domínio vale quando o robots.txt do site o declara — daí nenhum rewrite
+# no vercel.json.
+Sitemap: https://api.francinegestoraimobiliaria.com/share/sitemap.xml
