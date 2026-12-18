@@ -65,6 +65,14 @@
          outro muda junto: são o mesmo rótulo declarado duas vezes por limitação de plataforma. -->
     <meta name="apple-mobile-web-app-title" content="Francine Gestora" />
     <title>Francine Gestora Imobiliária</title>
+    <!-- O texto que o Google mostra abaixo do título. Estático e igual para toda rota: o card
+         por imóvel quem entrega é `GET /share/properties/:id` na API, e canonical/noindex por
+         rota vêm de `app/route-head.tsx` — não ponha canonical aqui, este arquivo serve todas
+         as rotas e todas apontariam para a home. -->
+    <meta
+      name="description"
+      content="Casas, apartamentos, terrenos e chácaras à venda e para alugar — Francine Gestora Imobiliária."
+    />
   </head>
   <body>
     <div id="root"></div>

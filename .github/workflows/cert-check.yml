@@ -1,0 +1,40 @@
+name: cert-check
+
+# Alarme de vencimento dos certificados TLS do site. Em nov/2026 o do `www` venceu sem que
+# ninguém soubesse — a Vercel só renova domínio adicionado ao projeto, e ele não estava —, e
+# por 35 dias quem chegava pelo Google parava num aviso de conexão insegura.
+#
+# Vercel e Fly renovam ~30 dias antes do vencimento, então "menos de 15 dias" significa que a
+# renovação automática falhou e ainda há tempo de agir. A falha de um workflow agendado vira
+# e-mail para quem editou o cron por último.
+#
+# O `schedule` só roda a partir do branch padrão (main), e o GitHub o pausa depois de 60 dias
+# sem atividade no repositório (avisando antes por e-mail).
+on:
+  schedule:
+    - cron: '0 11 * * 1' # toda segunda, 08h de Brasília
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: ${{ matrix.host }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    strategy:
+      # Um host vencido não pode esconder o estado dos outros.
+      fail-fast: false
+      matrix:
+        host:
+          - francinegestoraimobiliaria.com
+          - www.francinegestoraimobiliaria.com
+          - api.francinegestoraimobiliaria.com
+    steps:
+      - name: Certificado válido por mais 15 dias
+        env:
+          HOST: ${{ matrix.host }}
+        run: |
+          echo | openssl s_client -servername "$HOST" -connect "$HOST:443" 2>/dev/null \
+            | openssl x509 -noout -enddate -checkend 1296000

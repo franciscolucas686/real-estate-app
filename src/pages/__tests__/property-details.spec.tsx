@@ -9,6 +9,18 @@ import { BusinessType, PropertyStatus, PropertyType, SaleType } from '@/shared/a
 import type { PropertyDetailDto } from '@/shared/api/types';
 import { PropertyDetails } from '@/pages/property-details';
 
+// `PropertyMap` entra como stub. O contrato DESTA página é decidir *se* o mapa aparece e
+// como o botão de tela cheia se relaciona com ele — pintar tiles não é responsabilidade
+// dela. Leaflet nunca foi exercitado em jsdom neste projeto (nenhum outro spec importa
+// `MapContainer`, e `src/test/setup.ts` não tem stub para ele), e o `preferCanvas={true}`
+// do componente real cai no `getContext` que o jsdom não implementa. O stub não enfraquece
+// nada do que os testes abaixo afirmam: todos olham a estrutura ao redor do mapa.
+vi.mock('@/features/properties/components/property-map', () => ({
+  PropertyMap: ({ className }: { className?: string }) => (
+    <div data-testid="property-map" className={className} />
+  ),
+}));
+
 /**
  * The page rendered two full JSX trees switched on `useIsDesktop()`. The failure mode of
  * collapsing them into one composition is duplication — a section accidentally emitted
@@ -652,6 +664,82 @@ describe('PropertyDetails', () => {
       expect(await screen.findAllByText(/Proprietário não informado/)).toHaveLength(2);
       const [fix] = screen.getAllByRole('link', { name: 'Adicionar no formulário' });
       expect(fix).toHaveAttribute('href', '/properties/prop-1/edit');
+    });
+  });
+
+  /**
+   * A seção inteira era invisível para esta suíte: a fixture `PROPERTY` tem
+   * `location: null`, então nem o endereço nem o mapa chegavam a renderizar, e os 330
+   * testes passavam igual com a seção gated na coordenada (o defeito) ou no endereço (a
+   * correção). Estes casos existem para que ela deixe de ser invisível.
+   *
+   * O bairro das duas fixturas é **diferente** do `property.neighborhood` de propósito:
+   * a página também imprime `neighborhood, city — state` a partir dos campos planos, e
+   * com valores iguais as asserções casariam com os dois lugares. Assim elas também
+   * provam que a seção lê do `location`.
+   */
+  describe('seção Localização', () => {
+    /** Endereço resolvido, coordenada não — o estado de 3 dos 44 imóveis publicados. */
+    const ADDRESS_ONLY: PropertyDetailDto = {
+      ...PROPERTY,
+      location: {
+        latitude: null,
+        longitude: null,
+        neighborhood: 'Jardim Pacaembu',
+        city: 'Votorantim',
+        state: 'SP',
+      },
+    };
+
+    const WITH_COORDS: PropertyDetailDto = {
+      ...PROPERTY,
+      location: {
+        latitude: -23.5015,
+        longitude: -47.4526,
+        neighborhood: 'Vila Hortência',
+        city: 'Votorantim',
+        state: 'SP',
+      },
+    };
+
+    it('sem coordenada, mantém o endereço e não desenha moldura de mapa', async () => {
+      setMockProperty(ADDRESS_ONLY);
+      render();
+
+      await screen.findByRole('heading', { level: 1, name: 'Casa' });
+
+      expect(screen.getByRole('heading', { name: 'Localização' })).toBeInTheDocument();
+      expect(screen.getByText('Jardim Pacaembu, Votorantim — SP')).toBeInTheDocument();
+
+      // Sem placeholder cinza e sem "mapa indisponível": endereço sem mapa se explica.
+      expect(screen.queryByTestId('property-map')).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole('button', { name: 'Abrir mapa em tela cheia' }),
+      ).not.toBeInTheDocument();
+    });
+
+    it('com coordenada, desenha o mapa e a superfície que abre a tela cheia', async () => {
+      setMockProperty(WITH_COORDS);
+      render();
+
+      await screen.findByRole('heading', { level: 1, name: 'Casa' });
+
+      expect(screen.getByTestId('property-map')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Abrir mapa em tela cheia' })).toBeInTheDocument();
+      expect(screen.getByText('Vila Hortência, Votorantim — SP')).toBeInTheDocument();
+    });
+
+    it('o botão de tela cheia é irmão do mapa, nunca o envolve', async () => {
+      setMockProperty(WITH_COORDS);
+      render();
+
+      await screen.findByRole('heading', { level: 1, name: 'Casa' });
+
+      // Requisito de HTML válido, não de estilo: a atribuição obrigatória do basemap é
+      // feita de links, e `<button>` não pode conter conteúdo interativo — dentro dele os
+      // créditos ficariam inalcançáveis. Ver `shared/basemap.ts`.
+      const fullscreen = screen.getByRole('button', { name: 'Abrir mapa em tela cheia' });
+      expect(fullscreen).not.toContainElement(screen.getByTestId('property-map'));
     });
   });
 });

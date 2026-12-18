@@ -66,6 +66,12 @@ export interface AppRoute {
   noScroll?: boolean;
   /** Always start at the top instead of restoring the previous scroll position. */
   resetScroll?: boolean;
+  /**
+   * Ask search engines not to index the route (`RouteHead` renders `noindex` instead of a
+   * canonical). Guarded routes don't need it: a crawler has no session, so it is sent to
+   * `/login`, which carries the flag itself.
+   */
+  noindex?: boolean;
 }
 
 /**
@@ -109,7 +115,7 @@ export const APP_ROUTES: AppRoute[] = [
   // Storefront chrome, not a bare screen: signing in is reached *from* the nav — the third
   // site item is literally "Entrar" → here — so removing the nav on arrival stranded the
   // visitor with no way back to the listing except the browser's own back button.
-  { path: '/login', element: <Login />, shell: 'site', noScroll: true },
+  { path: '/login', element: <Login />, shell: 'site', noScroll: true, noindex: true },
 
   // ── Console ────────────────────────────────────────────────────────────────
   { path: '/dashboard', element: <Dashboard />, shell: 'console', guarded: true },
@@ -156,6 +162,9 @@ export const NOT_FOUND_ROUTE: AppRoute = {
   path: '*',
   element: <NotFound />,
   shell: 'site',
+  // The SPA answers 200 for any URL, so without this every dead link is a soft 404 that
+  // can end up in the index.
+  noindex: true,
 };
 
 const MATCHABLE = APP_ROUTES.map((route) => ({ path: route.path }));
